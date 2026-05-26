@@ -93,7 +93,7 @@ PyJWT==2.12.0
 pymongo==4.6.3
 pyotp==2.9.0
 pyparsing==3.3.2
-webauthn==2.3.0
+webauthn==2.7.1
 pytest==9.0.3
 python-dateutil==2.9.0.post0
 python-dotenv==1.2.2
