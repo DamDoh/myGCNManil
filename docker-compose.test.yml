@@ -1,0 +1,94 @@
+# GCN - Global Council of Nations
+# Docker Compose Configuration for Testing (Non-TLS)
+
+services:
+  # MongoDB Database (Non-TLS for testing)
+  mongodb:
+    image: mongo:7.0
+    container_name: gcn-mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: gcnadmin
+      MONGO_INITDB_ROOT_PASSWORD: gcn_secure_password_2024
+      MONGO_INITDB_DATABASE: gcn_database
+    volumes:
+      - mongodb_data:/data/db
+    ports:
+      - "27017:27017"
+    networks:
+      - gcn-network
+
+  # Redis Cache (Non-TLS for testing)
+  redis:
+    image: redis:7-alpine
+    container_name: gcn-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --requirepass gcn_redis_password_2024
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6380:6379"
+    networks:
+      - gcn-network
+
+  # Typesense Search Engine
+  typesense:
+    image: typesense/typesense:0.25.2
+    container_name: gcn-typesense
+    restart: unless-stopped
+    environment:
+      - TYPESENSE_API_KEY=gcn_typesense_key_2024
+      - TYPESENSE_DATA_DIR=/data
+    volumes:
+      - typesense_data:/data
+    networks:
+      - gcn-network
+    ports:
+      - "8108:8108"
+
+  # FastAPI Backend
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: gcn-backend
+    restart: unless-stopped
+    environment:
+      - MONGO_URL=mongodb://gcnadmin:gcn_secure_password_2024@mongodb:27017/
+      - DB_NAME=gcn_database
+      - JWT_SECRET=your_super_secret_jwt_key_change_in_production_32chars
+      - CORS_ORIGINS=http://localhost:3000,http://localhost
+      - REDIS_URL=redis://:gcn_redis_password_2024@redis:6379
+    depends_on:
+      - mongodb
+      - redis
+    networks:
+      - gcn-network
+    ports:
+      - "8001:8001"
+
+  # React Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - REACT_APP_BACKEND_URL=
+    container_name: gcn-frontend
+    restart: unless-stopped
+    networks:
+      - gcn-network
+    ports:
+      - "3000:3000"
+
+networks:
+  gcn-network:
+    driver: bridge
+
+volumes:
+  mongodb_data:
+    driver: local
+  redis_data:
+    driver: local
+  typesense_data:
+    driver: local
